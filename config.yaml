@@ -1,0 +1,23 @@
+paths:
+    train_path: data/train.csv
+    test_path: data/test.csv
+
+data:
+    target_column: 'Survived'
+    train_size: 0.8
+    test_size: 0.2
+
+preprocessor:
+    age_strategy: 'median'
+    fare_strategy: 'group_median'
+    use_ticket_features: True
+    use_cabin_features: True
+    log_transform: 'log'
+    scale: 'StandardScaler'
+
+
+k_fold:
+    shuffle: True
+    n_splits: 5
+    random_state: 42
+
