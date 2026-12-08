@@ -27,3 +27,9 @@ data/
 # Logs
 logs/
 *.log
+
+#Models
+/models
+
+# Generated predictions
+submission.csv
