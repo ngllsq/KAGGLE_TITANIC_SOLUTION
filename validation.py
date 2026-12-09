@@ -5,6 +5,7 @@ cfg = OmegaConf.load('config.yaml')
 
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import accuracy_score
+from data_validation import check_dataframe
 
 from logger import setup_logger
 logger = setup_logger()
@@ -14,12 +15,17 @@ def cross_validate_model(
     y,
     preprocessor_factory,
     model_factory,
+    model_name=None,
+    model_params=None,
     n_splits=cfg.k_fold.n_splits, 
     shuffle=cfg.k_fold.shuffle,
     random_state=cfg.k_fold.random_state
 ):
     cv = StratifiedKFold(n_splits=n_splits, shuffle=shuffle, random_state=random_state)
     scores = []
+
+    logger.info(f'Model: {model_name}')
+    logger.info(f'Parameters: {model_params}')
 
     for fold, (train_idx, val_idx) in enumerate(cv.split(X, y), start=1):
 
@@ -37,6 +43,7 @@ def cross_validate_model(
 
         X_train_processed = preprocessor.fit_transform(X_train)
         X_val_processed = preprocessor.transform(X_val)
+
 
         # Model training
         model = model_factory()

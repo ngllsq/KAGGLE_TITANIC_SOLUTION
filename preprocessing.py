@@ -14,14 +14,14 @@ class DataPreprocessor:
     def __init__(
         self, 
         scale=False, 
-        log_transform=False,
+        distrub_transform=False,
         age_strategy='median',
         fare_strategy='median',
         use_cabin_features=True, 
         use_ticket_features=True
     ):
         self.scale = scale
-        self.log_transform = log_transform
+        self.distrub_transform = distrub_transform
         self.age_strategy = age_strategy
         self.fare_strategy = fare_strategy
         self.use_cabin_features = use_cabin_features
@@ -79,9 +79,9 @@ class DataPreprocessor:
 
 
         # Distribution transformation 
-        if self.log_transform == 'log':
+        if self.distrub_transform == 'log':
             X.Fare = np.log1p(X.Fare)
-        elif self.log_transform == 'yeo-johnson':
+        elif self.distrub_transform == 'yeo-johnson':
             self.power_transformer = PowerTransformer(method='yeo-johnson', standardize=False)
             X.Fare = self.power_transformer.fit_transform(X[['Fare']])
         
@@ -127,9 +127,9 @@ class DataPreprocessor:
         X.Embarked = X.Embarked.fillna(self.embarked_mode)
 
         # Distribution transform
-        if self.log_transform == 'log':
+        if self.distrub_transform == 'log':
             X.Fare = np.log1p(X.Fare)
-        elif self.log_transform == 'yeo-johnson':
+        elif self.distrub_transform == 'yeo-johnson':
             X.Fare = self.power_transformer.transform(X[['Fare']])
 
         # Encoding
@@ -167,6 +167,6 @@ class DataPreprocessor:
 
         return X_processed 
 
-    def fit_transform(self, X_train):
+    def fit_transform(self, X_train, y=None):
         self.fit(X_train)
         return self.transform(X_train)
