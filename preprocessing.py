@@ -14,6 +14,7 @@ class DataPreprocessor:
     def __init__(
         self, 
         scale=False, 
+        encode_categoricals=True,
         distrub_transform=False,
         age_strategy='median',
         fare_strategy='median',
@@ -21,6 +22,7 @@ class DataPreprocessor:
         use_ticket_features=True
     ):
         self.scale = scale
+        self.encode_categoricals = encode_categoricals
         self.distrub_transform = distrub_transform
         self.age_strategy = age_strategy
         self.fare_strategy = fare_strategy
@@ -87,8 +89,9 @@ class DataPreprocessor:
         
 
         # One-Hot encoding
-        self.encoder = OneHotEncoder(drop='first', handle_unknown='ignore')
-        self.encoder.fit(X[self.cat_columns])
+        if self.encode_categoricals:
+            self.encoder = OneHotEncoder(drop='first', handle_unknown='ignore')
+            self.encoder.fit(X[self.cat_columns])
 
         # Scaling
         if self.scale == 'MinMaxScaler':
@@ -133,16 +136,17 @@ class DataPreprocessor:
             X.Fare = self.power_transformer.transform(X[['Fare']])
 
         # Encoding
-        encoded = self.encoder.transform(X[self.cat_columns])
+        if self.encode_categoricals:
+            encoded = self.encoder.transform(X[self.cat_columns])
 
-        if hasattr(encoded, 'toarray'):
-            encoded = encoded.toarray()
+            if hasattr(encoded, 'toarray'):
+                encoded = encoded.toarray()
 
-        encoded_df = pd.DataFrame(
-            encoded,
-            columns = self.encoder.get_feature_names_out(),
-            index = X.index
-        ) 
+            encoded_df = pd.DataFrame(
+                encoded,
+                columns = self.encoder.get_feature_names_out(),
+                index = X.index
+            ) 
 
         # Scaling
         if self.scale == 'MinMaxScaler':
@@ -163,9 +167,19 @@ class DataPreprocessor:
             scaled_df = X[self.num_columns].copy()
 
         # Combine numerical and categorical features
+        if not self.encode_categoricals:
+            X[self.cat_columns] = (
+                X[self.cat_columns]
+                .fillna('Unknown')
+                .astype(str)
+            )
+
+            return pd.concat([scaled_df, X[self.cat_columns]], axis=1)
+
+        # Для остальных моделей возвращаем One-Hot признаки
         X_processed = pd.concat([scaled_df, encoded_df], axis=1)
 
-        return X_processed 
+        return X_processed
 
     def fit_transform(self, X_train, y=None):
         self.fit(X_train)

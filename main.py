@@ -11,6 +11,9 @@ from models import get_model_factory
 from inference import predict, create_submission
 from experiment_tracking import save_experiment
 from hyperparameter_tuning import tune_model
+from pathlib import Path
+
+from ensembles import Ensemble
 
 def main():
 
@@ -18,7 +21,52 @@ def main():
     train_df = Dataset.load(cfg.paths.train_path)
     test_df = Dataset.load(cfg.paths.test_path)
 
+    train_df = Dataset.reduce_mem_usage(train_df)
+    test_df = Dataset.reduce_mem_usage(test_df)
+
     X_train, y_train = train_df.drop(columns=[cfg.data.target_column]), train_df[cfg.data.target_column]
+
+    if cfg.run.mode == 'ensemble':
+        ensemble_model = Ensemble(
+            members=OmegaConf.to_container(
+                cfg.ensemble.members,
+                resolve=True,
+            ),
+            base_preprocessor_params=OmegaConf.to_container(
+                cfg.preprocessor,
+                resolve=True,
+            ),
+            method=cfg.ensemble.method,
+            ridge_alpha=cfg.ensemble.ridge_alpha,
+            n_splits=cfg.k_fold.n_splits,
+            shuffle=cfg.k_fold.shuffle,
+            random_state=cfg.k_fold.random_state,
+        )
+
+        cv_results = ensemble_model.evaluate_cv(X_train, y_train)
+
+        save_experiment(
+            model_name=f'ensemble_{cfg.ensemble.method}',
+            model_params=OmegaConf.to_container(
+                cfg.ensemble,
+                resolve=True,
+            ),
+            preprocessor_params=OmegaConf.to_container(
+                cfg.preprocessor,
+                resolve=True,
+            ),
+            cv_results=cv_results,
+        )
+
+        ensemble_model.fit(X_train, y_train)
+
+        Path('models').mkdir(exist_ok=True)
+        ensemble_model.save('models/ensemble.pkl')
+
+        predictions = ensemble_model.predict(test_df)
+        create_submission(test_df, predictions)
+
+        return
 
     # Create objects
     preprocessor_factory = lambda: DataPreprocessor(
@@ -27,6 +75,7 @@ def main():
         use_ticket_features=cfg.preprocessor.use_ticket_features,
         use_cabin_features=cfg.preprocessor.use_cabin_features,
         distrub_transform=cfg.preprocessor.distrub_transform,
+        encode_categoricals=cfg.preprocessor.encode_categoricals,
         scale=cfg.preprocessor.scale
     )
     model_factory = get_model_factory(cfg)

@@ -27,7 +27,8 @@ class Dataset:
         )
         return X_train, y_train, X_val, y_val
 
-    def reduce_mem_usage(self, df, float16_as32=True):
+    @staticmethod
+    def reduce_mem_usage(df, float16_as32=True):
         """Reduce memore usage."""
 
         start_mem = df.memory_usage().sum() / 1024**2

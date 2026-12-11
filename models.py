@@ -1,25 +1,43 @@
+from omegaconf import OmegaConf
+
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
+from catboost import CatBoostClassifier
+from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
+from dnn import MLP
 
 def get_model_factory(cfg, model_params=None):
-
     model_name = cfg.model.name
 
-    if model_params is None:
-        model_params = dict(cfg.model.params_grid[model_name])
+    params = OmegaConf.to_container(
+        cfg.model.params[model_name],
+        resolve=True
+    )
 
-    else:
-        model_params = dict(model_params)
+    if model_params is not None:
+        params.update(model_params)
+
+    return lambda: create_model(model_name, params)
+    
+
+def create_model(model_name, params):
+    params = dict(params)
+
+    if model_name == "catboost" and "cat_features" in params:
+        params["cat_features"] = tuple(params["cat_features"])
 
     models = {
-        'logistic_regression': LogisticRegression,
-        'knn': KNeighborsClassifier,
-        'decision_tree': DecisionTreeClassifier,
-        'random_forest': RandomForestClassifier
+        "logistic_regression": LogisticRegression,
+        "knn": KNeighborsClassifier,
+        "decision_tree": DecisionTreeClassifier,
+        "random_forest": RandomForestClassifier,
+        "catboost": CatBoostClassifier,
+        "lightgbm": LGBMClassifier,
+        "xgboost": XGBClassifier,
+        "dnn": MLP,
     }
 
-    model_class = models[model_name]
-
-    return lambda: model_class(**model_params)
+    return models[model_name](**params)

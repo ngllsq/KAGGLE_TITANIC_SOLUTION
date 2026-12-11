@@ -1,5 +1,9 @@
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
+from sklearn.model_selection import (
+    GridSearchCV,
+    RandomizedSearchCV,
+    StratifiedKFold,
+)
 
 from omegaconf import OmegaConf
 cfg = OmegaConf.load('config.yaml')
@@ -13,9 +17,14 @@ def tune_model(X, y, preprocessor_factory, model_factory):
         ('model', model_factory())
     ])
 
+    params_grid = OmegaConf.to_container(
+        cfg.model.params_grid[model_name],
+        resolve=True
+    )
+
     param_grid = {
         f'model__{key}': value
-        for key, value in cfg.model.params_grid[model_name].items()
+        for key, value in params_grid.items()
     }
 
     cv = StratifiedKFold(
@@ -24,13 +33,26 @@ def tune_model(X, y, preprocessor_factory, model_factory):
         random_state=cfg.k_fold.random_state
     )
 
-    grid_search = GridSearchCV(
-        estimator=pipeline,
-        param_grid=param_grid,
-        scoring='accuracy',
-        cv=cv,
-        n_jobs=-1
-    )
+    if model_name == 'dnn':
+        grid_search = RandomizedSearchCV(
+            estimator=pipeline,
+            param_distributions=param_grid,
+            n_iter=40,
+            scoring='accuracy',
+            cv=cv,
+            n_jobs=1,
+            random_state=42,
+            verbose=1,
+        )
+    else:
+        grid_search = GridSearchCV(
+            estimator=pipeline,
+            param_grid=param_grid,
+            scoring='accuracy',
+            cv=cv,
+            n_jobs=-1,
+            verbose=1,
+        )
 
     grid_search.fit(X, y)
 
