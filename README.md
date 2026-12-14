@@ -13,7 +13,7 @@
 - preprocessing, кодирование и scaling признаков;
 - подбор гиперпараметров;
 - кросс-валидация и трекинг экспериментов;
-- обучение финальной модели и создание Kaggle submission;
+- обучение моделей и создание submission.csv;
 - ансамблирование моделей через average, hard voting и stacking.
 
 Лучший локальный результат среди проведённых экспериментов был получен для hard voting ансамбля: около `0.85 Accuracy` на 5-fold CV. Лучший зафиксированный результат на Kaggle leaderboard: `0.77990 Accuracy`.
@@ -45,7 +45,7 @@ Survived
 - `Title` — обращение пассажира, извлечённое из `Name`;
 - `Deck` — палуба, извлечённая из `Cabin`;
 - `TicketPrefix` — префикс билета;
-- `TicketNumber` — числовая часть билета;
+- `TicketNumber` — числовая часть билета (уменьшило метрику на CV);
 - `TicketGroupSize` — число пассажиров с одинаковым билетом.
 
 После извлечения признаков исходные `Name`, `Cabin` и `Ticket` удаляются.
@@ -148,36 +148,6 @@ StratifiedKFold, n_splits=5, shuffle=True, random_state=42
 
 ```text
 submission.csv
-```
-
-Его формат:
-
-```text
-PassengerId,Survived
-892,0
-893,1
-...
-```
-
-Leaderboard в текущем Titanic Getting Started соревновании считается по всем 418 строкам test-набора. Для удобного сравнения моделей рекомендуется загружать файлы с понятными именами, например `submission_xgboost.csv` или `submission_hard_voting.csv`.
-
-## Структура проекта
-
-```text
-data.py                    Загрузка данных и оптимизация памяти
-data_validation.py         Проверка качества данных
-feature_engineering.py     Создание признаков
-preprocessing.py           Preprocessing pipeline
-models.py                  Фабрика моделей
-hyperparameter_tuning.py   GridSearchCV и RandomizedSearchCV
-validation.py              Cross-validation
-dnn.py                     Реализация PyTorch MLPClassifier
-ensembles.py               Average, Voting и Stacking ансамбли
-model_training.py          Финальное обучение и сохранение модели
-inference.py               Предсказания и создание submission
-experiment_tracking.py     Сохранение результатов экспериментов
-config.yaml                Конфигурация проекта
-main.py                    Точка входа
 ```
 
 ## Запуск
